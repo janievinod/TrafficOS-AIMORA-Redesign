@@ -683,7 +683,7 @@ export default function RealChennaiTraffic(): React.JSX.Element {
         <aside className="chennai-side">
           <section className="panel chennai-count-panel">
             <div className="panel-heading">
-              <div><p className="eyebrow">CURRENT VEHICLES</p><h2>Live replay counts</h2></div>
+              <div><p className="eyebrow">CURRENT VEHICLES</p><h2>Replay counts</h2></div>
               <span className="chennai-total">{activeCount}</span>
             </div>
             <div className="chennai-count-grid">

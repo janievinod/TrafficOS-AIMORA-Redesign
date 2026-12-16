@@ -157,7 +157,7 @@ function DashboardShell(): React.JSX.Element {
         </nav>
         <div className="sidebar-secondary-nav">{renderNavigation("RESOURCES")}</div>
         <div className="sidebar-bottom">
-          <div className="system-health"><span className="health-icon"><ShieldCheck size={16} /></span><div><b>{safetyTelemetry.status === "CONFLICT" ? "Safety fail-safe active" : running ? "Simulation running" : "Simulation ready"}</b><small>{safetyTelemetry.status === "CONFLICT" ? "Signal conflict intercepted" : "Local simulation · synthetic data"}</small></div><i className={safetyTelemetry.status === "CONFLICT" ? "health-conflict" : running ? "health-running" : ""} /></div>
+          <div className="system-health"><span className="health-icon"><ShieldCheck size={16} /></span><div><b>{safetyTelemetry.status === "CONFLICT" ? "Safety fail-safe active" : running ? "Simulation running" : "Simulation ready"}</b><small>{activePage === "chennai" ? "Recorded data replay" : safetyTelemetry.status === "CONFLICT" ? "Signal conflict intercepted" : "Local simulation · synthetic data"}</small></div><i className={safetyTelemetry.status === "CONFLICT" ? "health-conflict" : running ? "health-running" : ""} /></div>
           <div className="profile"><div className="profile-avatar">TO</div><div><b>Traffic Operator</b><small>Network administrator</small></div><ChevronDown size={15} /></div>
         </div>
       </aside>
