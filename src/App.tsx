@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   BarChart3,
   BookOpen,
+  CarFront,
   ChevronDown,
   Clock3,
   Gauge,
@@ -21,12 +22,12 @@ import {
   Signal,
   Siren,
   Waypoints,
-  Zap,
 } from "lucide-react";
 import LiveTrafficConsole from "./components/LiveTrafficConsole";
 import EmergencyLab from "./components/EmergencyLab";
 import SplashScreen from "./components/SplashScreen";
 import { TrafficProvider, useTraffic } from "./TrafficContext";
+import { getEvents as getStoredEvents, subscribeToEvents } from "./eventStore";
 import { JUNCTIONS, JUNCTION_NAMES, ROAD_CAPACITY, ROAD_DEFINITIONS, networkMetrics } from "./networkEngine";
 import type { JunctionId, NetworkState } from "./networkEngine";
 import type { MapScenario } from "./components/TrafficNetworkMap";
@@ -39,23 +40,24 @@ const TrafficNetworkMap = React.lazy(() => import("./components/TrafficNetworkMa
 type PageId = "overview" | "map" | "scheduler" | "emergency" | "network" | "incidents" | "analytics" | "learn" | "console";
 
 const NAVIGATION: { id: PageId; label: string; icon: typeof Globe2; group: string }[] = [
-  { id: "overview", label: "Overview", icon: Globe2, group: "WORKSPACE" },
-  { id: "map", label: "Traffic Network Map", icon: Map, group: "WORKSPACE" },
-  { id: "scheduler", label: "Scheduler Lab", icon: Settings2, group: "LABS" },
-  { id: "emergency", label: "Emergency Lab", icon: Siren, group: "LABS" },
-  { id: "network", label: "Traffic Network Lab", icon: Waypoints, group: "LABS" },
-  { id: "incidents", label: "Incidents & Safety", icon: AlertTriangle, group: "INSIGHTS" },
-  { id: "analytics", label: "Analytics", icon: BarChart3, group: "INSIGHTS" },
-  { id: "learn", label: "Learn & Case Studies", icon: BookOpen, group: "INSIGHTS" },
+  { id: "overview", label: "Overview", icon: Globe2, group: "CONTROL CENTER" },
+  { id: "map", label: "Traffic Network", icon: Map, group: "CONTROL CENTER" },
+  { id: "network", label: "Network Coordination", icon: Waypoints, group: "CONTROL CENTER" },
+  { id: "scheduler", label: "Scheduler Lab", icon: Settings2, group: "CONTROL CENTER" },
+  { id: "emergency", label: "Emergency Response", icon: Siren, group: "CONTROL CENTER" },
+  { id: "incidents", label: "Safety Monitor", icon: AlertTriangle, group: "INTELLIGENCE & INSIGHTS" },
+  { id: "analytics", label: "Analytics", icon: BarChart3, group: "INTELLIGENCE & INSIGHTS" },
+  { id: "console", label: "Live Traffic Console", icon: Radio, group: "DATA CONNECTION" },
+  { id: "learn", label: "Learn & Case Studies", icon: BookOpen, group: "RESOURCES" },
 ];
 
 const PAGE_TITLES: Record<PageId, string> = {
   overview: "Network overview",
-  map: "Traffic network map",
+  map: "Traffic network",
   scheduler: "Scheduler lab",
   emergency: "Emergency response lab",
   network: "Multi-intersection coordination",
-  incidents: "Incidents & safety",
+  incidents: "Safety monitor",
   analytics: "Traffic analytics",
   learn: "Learn & case studies",
   console: "Live traffic console",
@@ -85,7 +87,7 @@ export default function App(): React.JSX.Element {
 
 function DashboardShell(): React.JSX.Element {
   const [activePage, setActivePage] = useState<PageId>("overview");
-  const [time, setTime] = useState(() => new Date().toLocaleTimeString());
+  const [now, setNow] = useState(() => new Date());
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mapScenario, setMapScenario] = useState<MapScenario | null>(null);
   const scenarioCounter = useRef(0);
@@ -105,7 +107,7 @@ function DashboardShell(): React.JSX.Element {
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setTime(new Date().toLocaleTimeString());
+      setNow(new Date());
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
@@ -123,13 +125,7 @@ function DashboardShell(): React.JSX.Element {
     navigate("map");
   }, [navigate, start]);
   const currentNavItem = NAVIGATION.find((item) => item.id === activePage);
-  const breadcrumbGroup = currentNavItem?.group === "WORKSPACE"
-    ? "Workspace"
-    : currentNavItem?.group === "LABS"
-      ? "Labs"
-      : currentNavItem?.group === "INSIGHTS"
-        ? "Insights"
-        : "Connected Systems";
+  const breadcrumbGroup = currentNavItem?.group ?? "Control Center";
 
   const renderNavigation = (group: string) => (
     <div className="sidebar-group" key={group}>
@@ -151,16 +147,13 @@ function DashboardShell(): React.JSX.Element {
           <div><strong>TrafficOS</strong><span>INTELLIGENCE PLATFORM</span></div>
           <button className="mobile-close" onClick={() => setMobileNavOpen(false)} aria-label="Close navigation">×</button>
         </div>
-        <div className="network-selector"><span className="network-icon"><Layers3 size={16} /></span><span><b>Chennai Smart Grid</b><small>4 Intersections Active</small></span></div>
+        <div className="network-selector"><span className="network-icon"><Layers3 size={16} /></span><span><b>Chennai Smart Grid</b><small>4 simulated intersections</small></span></div>
         <nav className="sidebar-nav">
-          {["WORKSPACE", "LABS", "INSIGHTS"].map(renderNavigation)}
-          <div className="sidebar-group">
-            <span className="sidebar-group-label">CONNECTED SYSTEMS</span>
-            <button className={`sidebar-link ${activePage === "console" ? "active" : ""}`} onClick={() => navigate("console")}><Radio size={17} /><span>Live traffic console</span><i className="connection-indicator" /></button>
-          </div>
+          {["CONTROL CENTER", "INTELLIGENCE & INSIGHTS", "DATA CONNECTION"].map(renderNavigation)}
         </nav>
+        <div className="sidebar-secondary-nav">{renderNavigation("RESOURCES")}</div>
         <div className="sidebar-bottom">
-          <div className="system-health"><span className="health-icon"><ShieldCheck size={16} /></span><div><b>All systems operational</b><small>Last sync · just now</small></div><i /></div>
+          <div className="system-health"><span className="health-icon"><ShieldCheck size={16} /></span><div><b>{safetyTelemetry.status === "CONFLICT" ? "Safety fail-safe active" : running ? "Simulation running" : "Simulation ready"}</b><small>{safetyTelemetry.status === "CONFLICT" ? "Signal conflict intercepted" : "Local simulation · synthetic data"}</small></div><i className={safetyTelemetry.status === "CONFLICT" ? "health-conflict" : running ? "health-running" : ""} /></div>
           <div className="profile"><div className="profile-avatar">TO</div><div><b>Traffic Operator</b><small>Network administrator</small></div><ChevronDown size={15} /></div>
         </div>
       </aside>
@@ -187,7 +180,7 @@ function DashboardShell(): React.JSX.Element {
                 <span className="topbar-divider" />
               </>
             )}
-            <span className="clock" style={{ fontSize: "14px", fontWeight: 700 }}><Clock3 size={16} />{time}</span>
+            <span className="clock" style={{ fontSize: "14px", fontWeight: 700 }}><Clock3 size={16} />{now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
             <span className="topbar-divider" />
             <span className="cpu-status" style={{ fontSize: "13px", fontWeight: 700 }}><Gauge size={16} />{currentQueueCount} queued</span>
           </div>
@@ -212,6 +205,15 @@ function DashboardShell(): React.JSX.Element {
         </p>
       </div>
     </div>
+    {activePage === "scheduler" && <div className="scheduler-analogy-strip" aria-label="Operating system and traffic control analogy">
+      <div><b>Process</b><span>Vehicle</span></div>
+      <div><b>Ready queue</b><span>Traffic lane</span></div>
+      <div><b>CPU</b><span>Intersection</span></div>
+      <div><b>Scheduler</b><span>Traffic scheduler</span></div>
+      <div><b>Time quantum</b><span>Green allocation</span></div>
+      <div><b>Context switch</b><span>Signal transition</span></div>
+      <div><b>Priority</b><span>Vehicle priority</span></div>
+    </div>}
     {activePage === "emergency"
       ? <EmergencyLab />
       : <TrafficOSSimulator simulationRef={simulationRef} simulationRevision={simulationRevision} />}
@@ -222,7 +224,7 @@ function DashboardShell(): React.JSX.Element {
           {activePage === "incidents" && <TrafficIncidents />}
           {activePage === "analytics" && <TrafficAnalytics />}
           {activePage === "learn" && <LearnPage navigate={navigate} />}
-          {activePage === "console" && <div className="legacy-console panel"><div className="page-heading"><div><p className="eyebrow">CONNECTED SYSTEMS</p><h1>Live traffic console</h1><p>Demo, uploaded, and live camera video with simulation signal telemetry.</p></div></div><LiveTrafficConsole simulationRef={simulationRef} /></div>}
+          {activePage === "console" && <div className="legacy-console panel"><div className="page-heading"><div><p className="eyebrow">DATA CONNECTION · BROWSER-LOCAL INPUT</p><h1>Live traffic console</h1><p>Choose bundled demo footage, an uploaded video, or an explicitly connected browser camera. Simulation signals are separate.</p></div></div><LiveTrafficConsole simulationRef={simulationRef} /></div>}
           </React.Suspense>
           </motion.div>
           </AnimatePresence>
@@ -236,21 +238,22 @@ function Overview({ navigate, startMapScenario }: {
   navigate: (page: PageId) => void;
   startMapScenario: (kind: MapScenario["kind"]) => void;
 }): React.JSX.Element {
-  const { states, mode, history, events } = useTraffic();
+  const { states, mode, running, safetyTelemetry } = useTraffic();
+  const storedEvents = useSyncExternalStore(subscribeToEvents, getStoredEvents, getStoredEvents);
   const metrics = networkMetrics(states[mode]);
-  const activeIncidents = Object.values(states[mode].blockedRoads).filter(Boolean).length;
+  const congestion = networkCongestion(states[mode]);
   const queued = Object.values(states[mode].roads).reduce((sum, vehicles) => sum + vehicles.length, 0)
     + JUNCTIONS.reduce((sum, junction) => sum + states[mode].demand[junction].length, 0);
-  const latest = history[history.length - 1];
-  const contextSwitchCount = history.reduce((sum, point) => sum + point.contextSwitches, 0);
   return (
     <div className="overview-page">
-      <div className="welcome-heading"><div><p className="eyebrow">SUNDAY, OCTOBER 25 · NETWORK STATUS</p><h1>Good morning, operator <span>✦</span></h1><p>Here’s what’s happening across your traffic network right now.</p></div><button className="secondary-button" onClick={() => navigate("map")}><Map size={15} /> Open full map</button></div>
+      <div className="welcome-heading"><div><p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }).toUpperCase()} · {safetyTelemetry.status === "CONFLICT" ? "SAFETY FAIL-SAFE ACTIVE" : running ? "NETWORK SIMULATION RUNNING" : "NETWORK SIMULATION READY"}</p><h1>{greeting()}, operator</h1><p>Live operating picture across the Chennai four-junction simulation corridor.</p></div><button className="secondary-button" onClick={() => navigate("map")}><Map size={15} /> Open full map</button></div>
       <div className="overview-metrics">
-        <OverviewMetric icon={<Gauge size={17} />} label="Network throughput" value={Math.round(metrics.throughput).toLocaleString()} unit="veh / min" trend={`${queued} vehicles in system`} color="teal" />
-        <OverviewMetric icon={<Clock3 size={17} />} label="Average wait" value={metrics.averageWait.toFixed(1)} unit="sec" trend={`${states[mode].served} vehicles served`} color="blue" />
-        <OverviewMetric icon={<Signal size={17} />} label="Context switches" value={String(contextSwitchCount)} unit="total" trend={`Tick ${states[mode].tick}`} color="green" />
-        <OverviewMetric icon={<AlertTriangle size={17} />} label="Spillback events" value={String(metrics.spillbacks)} unit="events" trend={`${mode} controller`} color="amber" />
+        <OverviewMetric icon={<Map size={17} />} label="Active intersections" value={`${JUNCTIONS.length}/4`} unit="junctions" trend="Simulation network nodes" color="teal" />
+        <OverviewMetric icon={<CarFront size={17} />} label="Vehicles in simulation" value={String(queued)} unit="vehicles" trend="On links and in queues" color="blue" />
+        <OverviewMetric icon={<Clock3 size={17} />} label="Average waiting time" value={metrics.averageWait.toFixed(1)} unit="sec" trend={`Tick ${states[mode].tick} · ${mode} control`} color="amber" />
+        <OverviewMetric icon={<Signal size={17} />} label="Vehicles served" value={String(states[mode].served)} unit="vehicles" trend="Completed network journeys" color="green" />
+        <OverviewMetric icon={<Gauge size={17} />} label="Network throughput" value={Math.round(metrics.throughput).toLocaleString()} unit="veh / min" trend="Calculated from simulation" color="teal" />
+        <OverviewMetric icon={<AlertTriangle size={17} />} label="Congestion status" value={congestion} unit="network" trend={`${metrics.spillbacks} spillback events`} color={congestion === "Low" ? "green" : "amber"} />
       </div>
       <EventTicker />
       <div className="overview-grid">
@@ -265,12 +268,24 @@ function Overview({ navigate, startMapScenario }: {
             })}
             <button className="panel-link" onClick={() => navigate("map")}>View all intersections <ArrowRightIcon /></button>
           </div>
-          <div className="panel incident-preview">
-            <div className="panel-heading"><div><p className="eyebrow">SAFETY & INCIDENTS</p><h2>Recent activity</h2></div><span className="incident-count">{activeIncidents} active</span></div>
-            {(events.length ? events.slice(0, 2) : [{ id: "idle", message: "Awaiting simulation events", tick: 0, kind: "arrival" as const, junction: "A" as const }]).map((event) => <div className="incident-item" key={event.id}><span className={`incident-icon ${event.kind === "spillback" ? "red" : "amber"}`}><AlertTriangle size={15} /></span><div><b>{event.message}</b><small>{JUNCTION_NAMES[event.junction]} · tick {event.tick}</small></div><span className={`severity ${event.kind === "spillback" ? "high" : "moderate"}`}>{event.kind.toUpperCase()}</span></div>)}
-            <button className="panel-link" onClick={() => navigate("incidents")}>Open incident log <ArrowRightIcon /></button>
-          </div>
         </aside>
+      </div>
+      <div className="overview-insights-grid">
+        <section className="panel decision-panel">
+          <div className="panel-heading"><div><p className="eyebrow">TRAFFICOS DECISION INTELLIGENCE</p><h2>Latest control decision</h2></div><span className="decision-mode">{mode.toUpperCase()}</span></div>
+          <DecisionIntelligence />
+        </section>
+        <section className="panel event-stream-panel">
+          <div className="panel-heading"><div><p className="eyebrow">SIMULATION EVENT STREAM</p><h2>Recent network events</h2></div><span className="incident-count">{storedEvents.length} recorded</span></div>
+          {storedEvents.length ? storedEvents.slice().reverse().slice(0, 6).map((event) => (
+            <div className="stream-event" key={event.id}>
+              <span className={`stream-event-dot ${event.type.toLowerCase()}`} />
+              <div><b>{event.message}</b><small>{event.wallTime} · T+{event.simulationSeconds.toFixed(1)}s</small></div>
+              <span className="stream-event-type">{event.type}</span>
+            </div>
+          )) : <p className="empty-stream">Start or step a simulation to populate the event stream.</p>}
+          <button className="panel-link" onClick={() => navigate("incidents")}>Open safety monitor <ArrowRightIcon /></button>
+        </section>
       </div>
       <div className="overview-bottom">
         <button className="quick-action panel" onClick={() => startMapScenario("coordination")}><span className="quick-icon teal"><Waypoints size={18} /></span><span><b>Coordinate your network</b><small>Launch a live green-wave vehicle simulation</small></span><ArrowRightIcon /></button>
@@ -283,6 +298,48 @@ function Overview({ navigate, startMapScenario }: {
 
 function OverviewMetric({ icon, label, value, unit, trend, color }: { icon: React.ReactNode; label: string; value: string; unit: string; trend: string; color: string }): React.JSX.Element {
   return <div className="overview-metric panel"><span className={`metric-icon ${color}`}>{icon}</span><span className="overview-metric-label">{label}</span><strong>{value}<small>{unit}</small></strong><span className="metric-trend">{trend}</span></div>;
+}
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function networkCongestion(state: NetworkState): string {
+  const statuses = JUNCTIONS.map((junction) => junctionStatus(state, junction).color);
+  if (statuses.includes("red")) return "High";
+  if (statuses.includes("amber")) return "Moderate";
+  return "Low";
+}
+
+function DecisionIntelligence(): React.JSX.Element {
+  const { states, mode, algorithm, events, safetyTelemetry } = useTraffic();
+  const state = states[mode];
+  const latest = events[0];
+  const junction = latest?.junction ?? JUNCTIONS.reduce((busiest, candidate) => {
+    const queueAt = (id: JunctionId) => state.demand[id].length
+      + ROAD_DEFINITIONS.filter((road) => road.to === id)
+        .reduce((sum, road) => sum + state.roads[road.id].length, 0);
+    return queueAt(candidate) > queueAt(busiest) ? candidate : busiest;
+  }, JUNCTIONS[0]);
+  const failSafe = state.signalSafety[junction].mode === "ALL_RED";
+  const junctionState = junctionStatus(state, junction);
+  const decision = failSafe ? "All-red safety clearance" : `Phase ${state.phases[junction] + 1} active`;
+  const reason = algorithm === "PRIORITY_AGING"
+    ? "Priority + aging evaluates queue pressure and accumulated lane wait."
+    : "Round Robin provides the baseline phase cycle, guarded by live traffic and safety checks.";
+  return <div className="decision-content">
+    <div className="decision-observation"><span>Latest observation</span><b>{latest?.message ?? "No events yet · awaiting the first simulation tick"}</b></div>
+    <div className="decision-fields">
+      <div><span>Junction affected</span><b>{JUNCTION_NAMES[junction]} · {junctionState.label}</b></div>
+      <div><span>Scheduler decision</span><b>{algorithm.replace("_", " ")} · {decision}</b></div>
+      <div><span>Decision basis</span><b>{reason} {mode === "coordinated" ? "Downstream capacity is considered." : "Control is local to each junction."}</b></div>
+      <div><span>Safety constraints</span><b>{failSafe ? "All-red fail-safe; conflicting approaches held." : "Single-approach signal lock enforced."} {safetyTelemetry.violationAuditCount} audited violations.</b></div>
+      <div><span>Execution result</span><b>{failSafe ? "Signal held at all-red for clearance." : `Phase ${state.phases[junction] + 1} is active at tick ${state.tick}.`}</b></div>
+    </div>
+  </div>;
 }
 
 function junctionStatus(state: NetworkState, junction: JunctionId): { color: string; label: string } {

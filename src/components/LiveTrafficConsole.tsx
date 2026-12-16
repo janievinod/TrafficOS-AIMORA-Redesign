@@ -110,24 +110,33 @@ export const LiveTrafficConsole: React.FC<LiveTrafficConsoleProps> = ({ simulati
   const laneSignal = (lane: Direction) =>
     isLaneRed(simulationRef.current, lane) ? "RED" : "GREEN";
   const recentViolations = [...violationLog].reverse().slice(0, 6);
+  const sourceLabel = source === "LIVE CAMERA"
+    ? "Browser camera input"
+    : source === "VIDEO FILE"
+      ? "Uploaded video"
+      : source === "DEMO VIDEO"
+        ? "Bundled demo footage"
+        : "No video source";
 
   return (
     <div className="space-y-6 font-mono text-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700/60 bg-slate-900 p-4">
         <div>
           <div className="text-xs font-bold uppercase tracking-wider text-white">
-            LIVE CCTV FEED — CAMERA INPUT
+            VIDEO INPUT · LOCAL SIMULATION SIGNALS
           </div>
           <p className="mt-1 text-[10px] text-slate-400">
-            Demo, uploaded, or connected camera video.
+            Demo footage, uploaded footage, or an explicitly connected browser camera.
           </p>
         </div>
         <span className={`rounded border px-2 py-1 text-[10px] font-bold ${
-          source
+          source === "LIVE CAMERA"
             ? "border-emerald-500/40 bg-emerald-950 text-emerald-300"
-            : "border-slate-700 bg-slate-800 text-slate-400"
+            : source
+              ? "border-amber-500/40 bg-amber-950 text-amber-300"
+              : "border-slate-700 bg-slate-800 text-slate-400"
         }`}>
-          {source ? "STATUS: LIVE" : "STATUS: OFFLINE"}
+          {source === "LIVE CAMERA" ? "BROWSER CAMERA CONNECTED" : source ? "VIDEO PLAYBACK SOURCE" : "NO VIDEO SOURCE"}
         </span>
       </div>
 
@@ -157,7 +166,7 @@ export const LiveTrafficConsole: React.FC<LiveTrafficConsoleProps> = ({ simulati
               </div>
             )}
             <div className="pointer-events-none absolute left-3 top-3 rounded border border-emerald-500/40 bg-black/80 px-2 py-1 text-[10px] font-bold text-emerald-300">
-              {source ? "FEED: ACTIVE" : "FEED: OFFLINE"}
+              {source === "LIVE CAMERA" ? "INPUT: BROWSER CAMERA" : source === "VIDEO FILE" ? "INPUT: UPLOADED VIDEO" : source === "DEMO VIDEO" ? "INPUT: DEMO FOOTAGE" : "INPUT: OFFLINE"}
             </div>
           </div>
 
@@ -209,15 +218,15 @@ export const LiveTrafficConsole: React.FC<LiveTrafficConsoleProps> = ({ simulati
             </div>
           )}
           <div className="grid grid-cols-3 gap-2 text-center">
-            <Metric label="VIDEO SOURCE" value={source ?? "OFFLINE"} />
+            <Metric label="VIDEO SOURCE" value={sourceLabel} />
             <Metric label="PLAYBACK" value={source ? (isPlaying ? "PLAYING" : "PAUSED") : "STOPPED"} />
-            <Metric label="FEED STATUS" value={source ? "LIVE" : "OFFLINE"} />
+            <Metric label="INPUT STATUS" value={source === "LIVE CAMERA" ? "CAMERA" : source ? "FILE / DEMO" : "OFFLINE"} />
           </div>
         </section>
 
         <section className="space-y-4 rounded-2xl border border-slate-700/60 bg-slate-900 p-5 lg:col-span-5">
           <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-            Camera feed &amp; simulation signals
+            Video input &amp; simulation signals
           </h3>
           <div className="space-y-2">
             {DIRECTIONS.map((lane) => (
@@ -237,7 +246,7 @@ export const LiveTrafficConsole: React.FC<LiveTrafficConsoleProps> = ({ simulati
             <Metric label="RECORDED VIOLATIONS" value={String(violationLog.length)} />
           </div>
           <p className="text-[10px] text-slate-500">
-            Signal state remains controlled by the simulation engine.
+            Signals come from the local simulation engine. Video is not analyzed and no external city traffic system is connected.
           </p>
         </section>
       </div>

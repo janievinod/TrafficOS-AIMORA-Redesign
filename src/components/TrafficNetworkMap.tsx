@@ -66,6 +66,7 @@ export default function TrafficNetworkMap({
   scenario = null,
 }: TrafficNetworkMapProps): React.JSX.Element {
   const [selected, setSelected] = useState<JunctionId | null>(null);
+  const [showHeatLayer, setShowHeatLayer] = useState(true);
   const { states, mode, events, running, triggerJunctionPreemption } = useTraffic();
   const network = states[mode];
   const metrics = networkMetrics(network);
@@ -83,12 +84,17 @@ export default function TrafficNetworkMap({
         </div>
         <div className="map-tools">
           <span className={`map-live ${running ? "" : "map-paused"}`}><i /> {running ? "LIVE SIMULATION" : "KERNEL PAUSED"}</span>
-          <button className="icon-button" aria-label="Map layers"><Layers3 size={17} /></button>
+          <button
+            className={`icon-button ${showHeatLayer ? "layer-enabled" : ""}`}
+            aria-label={showHeatLayer ? "Hide traffic density layer" : "Show traffic density layer"}
+            aria-pressed={showHeatLayer}
+            onClick={() => setShowHeatLayer((visible) => !visible)}
+          ><Layers3 size={17} /></button>
         </div>
       </div>
       <div className="corridor-location-badge">
         <strong>📍 CORRIDOR: Anna Salai (Mount Road), Chennai | JUNCTIONS: Gemini Flyover · Teynampet · Nandanam · Saidapet</strong>
-        <span>4 Adaptive Nodes Active · JICA Intelligent Transport System (ITS) Integration</span>
+        <span>Four simulated junctions · mapped to Chennai corridor coordinates</span>
       </div>
       <div className="map-view">
         <MapContainer center={[13.0420, 80.2450]} zoom={14} scrollWheelZoom className="leaflet-map">
@@ -96,7 +102,7 @@ export default function TrafficNetworkMap({
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <TrafficHeatLayer state={network} />
+          {showHeatLayer && <TrafficHeatLayer state={network} />}
           {ROAD_DEFINITIONS.filter((road) => road.from < road.to).map((road) => {
             const reverseId = `${road.to}${road.from}`;
             const density = Math.max(roadDensity(network, road.id), roadDensity(network, reverseId));
@@ -117,6 +123,28 @@ export default function TrafficNetworkMap({
               </Polyline>
             );
           })}
+          {ROAD_DEFINITIONS.flatMap((road) => {
+            const vehicles = network.roads[road.id];
+            return vehicles.map((vehicle, index) => {
+              const position = positionOnRoad(LOCATIONS[road.from], LOCATIONS[road.to], index, vehicles.length);
+              return (
+                <CircleMarker
+                  key={`vehicle-${road.id}-${vehicle.id}`}
+                  center={position}
+                  radius={3}
+                  pathOptions={{
+                    color: "#d9fff8",
+                    fillColor: "#42d3c1",
+                    fillOpacity: 0.95,
+                    weight: 1,
+                    className: "network-vehicle-marker",
+                  }}
+                >
+                  <Tooltip>{`Vehicle ${vehicle.id} · Link ${road.from} → ${road.to}`}</Tooltip>
+                </CircleMarker>
+              );
+            });
+          })}
           {JUNCTIONS.map((junction) => (
             <CircleMarker
               key={junction}
@@ -135,7 +163,9 @@ export default function TrafficNetworkMap({
               }}
               eventHandlers={{ click: () => setSelected(junction) }}
             >
-              <Tooltip direction="top" offset={[0, -9]}>{`${JUNCTION_NAMES[junction]} · Junction ${junction}${network.signalSafety[junction].mode === "ALL_RED" ? ` · ALL-RED FAIL-SAFE (${(network.signalSafety[junction].clearanceTicks * 0.5).toFixed(1)}s)` : ""}`}</Tooltip>
+              <Tooltip permanent direction="top" offset={[0, -9]} className="junction-map-label">
+                {`${JUNCTION_NAMES[junction]} · ${network.signalSafety[junction].mode === "ALL_RED" ? "ALL-RED" : `PHASE ${network.phases[junction] + 1}`} · ${Math.round(incomingDensity(network, junction) * 100)}%`}
+              </Tooltip>
             </CircleMarker>
           ))}
           {scenario && (
@@ -187,6 +217,19 @@ export default function TrafficNetworkMap({
       <div className="sim-disclaimer">SIMULATION MODEL — SYNTHETIC TRAFFIC DATA FOR ALGORITHMIC BENCHMARKING</div>
     </section>
   );
+}
+
+function positionOnRoad(
+  from: [number, number],
+  to: [number, number],
+  index: number,
+  count: number
+): [number, number] {
+  const progress = (count - index) / (count + 1);
+  return [
+    from[0] + (to[0] - from[0]) * progress,
+    from[1] + (to[1] - from[1]) * progress,
+  ];
 }
 
 function AnimatedTrafficScenario({

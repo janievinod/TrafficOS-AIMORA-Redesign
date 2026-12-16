@@ -86,7 +86,7 @@ export default function TrafficIncidents(): React.JSX.Element {
           <div className="map-toolbar"><div><p className="eyebrow">ALERT & CLOSURE MAP</p><h2>Flow impact · Chennai Smart Grid</h2></div><span className="chart-window">T+{(state.tick * 0.5).toFixed(1)}s</span></div>
           <div className="corridor-location-badge">
             <strong>📍 CORRIDOR: Anna Salai (Mount Road), Chennai | JUNCTIONS: Gemini Flyover · Teynampet · Nandanam · Saidapet</strong>
-            <span>4 Adaptive Nodes Active · JICA Intelligent Transport System (ITS) Integration</span>
+            <span>Four simulated junctions · mapped to Chennai corridor coordinates</span>
           </div>
           <div className="incident-map-view">
             <MapContainer center={[13.0420, 80.2450]} zoom={14} scrollWheelZoom className="leaflet-map">

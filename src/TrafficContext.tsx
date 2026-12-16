@@ -37,6 +37,8 @@ export interface TelemetryPoint {
   coordinatedSpillbacks: number;
   independentTravel: number;
   coordinatedTravel: number;
+  independentContextSwitches: number;
+  coordinatedContextSwitches: number;
   contextSwitches: number;
 }
 
@@ -98,6 +100,8 @@ const initialPoint = (): TelemetryPoint => ({
   coordinatedSpillbacks: 0,
   independentTravel: 0,
   coordinatedTravel: 0,
+  independentContextSwitches: 0,
+  coordinatedContextSwitches: 0,
   contextSwitches: 0,
 });
 
@@ -186,7 +190,12 @@ export function TrafficProvider({ children }: { children: React.ReactNode }): Re
     setEventSimTime(coordinated.tick * 0.5);
     const independentMetrics = networkMetrics(independent);
     const coordinatedMetrics = networkMetrics(coordinated);
-    const contextSwitches = JUNCTIONS.reduce(
+    const independentContextSwitches = JUNCTIONS.reduce(
+      (sum, junction) =>
+        sum + Number(previous.independent.phases[junction] !== independent.phases[junction]),
+      0
+    );
+    const coordinatedContextSwitches = JUNCTIONS.reduce(
       (sum, junction) =>
         sum + Number(previous.coordinated.phases[junction] !== coordinated.phases[junction]),
       0
@@ -205,7 +214,9 @@ export function TrafficProvider({ children }: { children: React.ReactNode }): Re
         coordinatedSpillbacks: coordinatedMetrics.spillbacks,
         independentTravel: independentMetrics.travelTime,
         coordinatedTravel: coordinatedMetrics.travelTime,
-        contextSwitches,
+        independentContextSwitches,
+        coordinatedContextSwitches,
+        contextSwitches: coordinatedContextSwitches,
       },
     ]);
     const addedEvents = [
@@ -220,11 +231,22 @@ export function TrafficProvider({ children }: { children: React.ReactNode }): Re
             severity: "info",
             message: `${JUNCTION_NAMES[event.junction]}: Phase switch`,
           });
+          addStoredEvent({
+            type: "SCHEDULER",
+            severity: "info",
+            message: `${algorithm.replace("_", " ")} selected phase ${coordinated.phases[event.junction] + 1} at ${JUNCTION_NAMES[event.junction]}`,
+          });
         } else if (event.kind === "spillback") {
           addStoredEvent({
             type: "ACCIDENT",
             severity: "warn",
             lane: event.message,
+            message: event.message,
+          });
+        } else if (event.kind === "arrival" || event.kind === "served") {
+          addStoredEvent({
+            type: "SCHEDULER",
+            severity: "info",
             message: event.message,
           });
         }

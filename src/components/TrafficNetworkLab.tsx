@@ -68,6 +68,9 @@ export default function TrafficNetworkLab(): React.JSX.Element {
   const totalVehicles =
     Object.values(selectedState.roads).reduce((sum, lane) => sum + lane.length, 0) +
     Object.values(selectedState.demand).reduce((sum, queue) => sum + queue.length, 0);
+  const modeExplanation = mode === "coordinated"
+    ? "Coordinated control checks downstream link occupancy before releasing a vehicle, reducing pressure on nearly full links."
+    : "Independent control serves each junction locally; it does not use a neighbor's downstream occupancy when releasing traffic.";
 
   return (
     <div className="lab-page">
@@ -102,6 +105,7 @@ export default function TrafficNetworkLab(): React.JSX.Element {
         <section className="panel network-panel">
           <div className="panel-heading"><div><p className="eyebrow">ANNA SALAI · CHENNAI</p><h2>Four-junction corridor</h2></div>
             <span className="live-clock"><Activity size={14} /> T+{(selectedState.tick * 0.5).toFixed(1)}s</span></div>
+          <div className={`coordination-explainer ${mode}`}><Waypoints size={16} /><div><b>{mode === "coordinated" ? "Downstream-aware coordination" : "Independent junction control"}</b><span>{modeExplanation}</span></div></div>
           <div className="network-diagram">
             <div className="network-road horizontal-road" />
             <div className="network-road vertical-road" />
@@ -109,15 +113,20 @@ export default function TrafficNetworkLab(): React.JSX.Element {
             {Object.entries(selectedState.roads).flatMap(([roadId, vehicles]) =>
               vehicles.map((vehicle, index) => <i key={`${roadId}-${vehicle.id}`} className={`vehicle-particle particle-${index % 4}`} />)
             )}
-            <div className="junction-node node-a"><span>A</span><b>Junction A</b><small>{JUNCTION_NAMES.A}</small><small>PHASE {selectedState.phases.A + 1}</small><i className="junction-signal" /></div>
-            <div className="junction-node node-b"><span>B</span><b>Junction B</b><small>{JUNCTION_NAMES.B}</small><small>PHASE {selectedState.phases.B + 1}</small><i className="junction-signal" /></div>
-            <div className="junction-node node-c"><span>C</span><b>Junction C</b><small>{JUNCTION_NAMES.C}</small><small>PHASE {selectedState.phases.C + 1}</small><i className="junction-signal" /></div>
-            <div className="junction-node node-d"><span>D</span><b>Junction D</b><small>{JUNCTION_NAMES.D}</small><small>PHASE {selectedState.phases.D + 1}</small><i className="junction-signal" /></div>
+            {(["A", "B", "C", "D"] as const).map((junction) => {
+              const allRed = selectedState.signalSafety[junction].mode === "ALL_RED";
+              return <div className={`junction-node node-${junction.toLowerCase()}`} key={junction}>
+                <span>{junction}</span><b>Junction {junction}</b><small>{JUNCTION_NAMES[junction]}</small>
+                <small>{allRed ? "ALL-RED CLEARANCE" : `PHASE ${selectedState.phases[junction] + 1} · GREEN`}</small>
+                <small>{junctionQueue(selectedState, junction)} vehicles queued</small>
+                <i className={`junction-signal ${allRed ? "fail-safe" : "signal-green"}`} />
+              </div>;
+            })}
           </div>
           <div className="network-link-grid" aria-label="Directional road link status">
             {ROAD_DEFINITIONS.map((road) => <Road key={road.id} roadId={road.id} state={selectedState} />)}
           </div>
-          <div className="network-summary"><span>{totalVehicles} vehicles in network</span><span>Capacity: {ROAD_CAPACITY} vehicles / road</span><span>{mode === "coordinated" ? "Downstream telemetry active" : "Local control only"}</span></div>
+          <div className="network-summary"><span>{totalVehicles} vehicles in network</span><span>Downstream capacity: {ROAD_CAPACITY} vehicles / link</span><span>{mode === "coordinated" ? "Neighbor capacity considered" : "Local control only"}</span></div>
         </section>
         <section className="panel chart-panel">
           <div className="panel-heading"><div><p className="eyebrow">LIVE COMPARISON</p><h2>Performance over time</h2></div><span className="chart-window">{history.length} samples</span></div>
@@ -145,8 +154,14 @@ export default function TrafficNetworkLab(): React.JSX.Element {
   );
 }
 
+function junctionQueue(state: NetworkState, junction: "A" | "B" | "C" | "D"): number {
+  return state.demand[junction].length + ROAD_DEFINITIONS
+    .filter((road) => road.to === junction)
+    .reduce((sum, road) => sum + state.roads[road.id].length, 0);
+}
+
 function Metric({ label, value, suffix, change }: { label: string; value: string; suffix?: string; change: number }): React.JSX.Element {
-  return <div className="metric-card"><span>{label}</span><strong>{value}<small>{suffix}</small></strong><em className={change <= 0 ? "positive" : "negative"}>{change > 0 ? "+" : ""}{change.toFixed(1)} vs mode</em></div>;
+  return <div className="metric-card"><span>{label}</span><strong>{value}<small>{suffix}</small></strong><em className="comparison-delta">Coordinated − independent: {change > 0 ? "+" : ""}{change.toFixed(1)}</em></div>;
 }
 
 function Road({ roadId, state }: { roadId: string; state: NetworkState }): React.JSX.Element {
