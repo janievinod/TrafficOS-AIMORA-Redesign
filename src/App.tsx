@@ -16,6 +16,7 @@ import {
   Layers3,
   Map,
   Menu,
+  MapPinned,
   Radio,
   Settings2,
   ShieldCheck,
@@ -36,8 +37,9 @@ const TrafficAnalytics = React.lazy(() => import("./components/TrafficAnalytics"
 const TrafficIncidents = React.lazy(() => import("./components/TrafficIncidents"));
 const TrafficNetworkLab = React.lazy(() => import("./components/TrafficNetworkLab"));
 const TrafficNetworkMap = React.lazy(() => import("./components/TrafficNetworkMap"));
+const RealChennaiTraffic = React.lazy(() => import("./components/RealChennaiTraffic"));
 
-type PageId = "overview" | "map" | "scheduler" | "emergency" | "network" | "incidents" | "analytics" | "learn" | "console";
+type PageId = "overview" | "map" | "scheduler" | "emergency" | "network" | "incidents" | "analytics" | "learn" | "console" | "chennai";
 
 const NAVIGATION: { id: PageId; label: string; icon: typeof Globe2; group: string }[] = [
   { id: "overview", label: "Overview", icon: Globe2, group: "CONTROL CENTER" },
@@ -48,6 +50,7 @@ const NAVIGATION: { id: PageId; label: string; icon: typeof Globe2; group: strin
   { id: "incidents", label: "Safety Monitor", icon: AlertTriangle, group: "INTELLIGENCE & INSIGHTS" },
   { id: "analytics", label: "Analytics", icon: BarChart3, group: "INTELLIGENCE & INSIGHTS" },
   { id: "console", label: "Live Traffic Console", icon: Radio, group: "DATA CONNECTION" },
+  { id: "chennai", label: "Real Chennai Traffic", icon: MapPinned, group: "DATA CONNECTION" },
   { id: "learn", label: "Learn & Case Studies", icon: BookOpen, group: "RESOURCES" },
 ];
 
@@ -61,6 +64,7 @@ const PAGE_TITLES: Record<PageId, string> = {
   analytics: "Traffic analytics",
   learn: "Learn & case studies",
   console: "Live traffic console",
+  chennai: "Real Chennai Traffic",
 };
 
 const cx = (...values: Parameters<typeof clsx>): string => twMerge(clsx(...values));
@@ -225,6 +229,7 @@ function DashboardShell(): React.JSX.Element {
           {activePage === "analytics" && <TrafficAnalytics />}
           {activePage === "learn" && <LearnPage navigate={navigate} />}
           {activePage === "console" && <div className="legacy-console panel"><div className="page-heading"><div><p className="eyebrow">DATA CONNECTION · BROWSER-LOCAL INPUT</p><h1>Live traffic console</h1><p>Choose bundled demo footage, an uploaded video, or an explicitly connected browser camera. Simulation signals are separate.</p></div></div><LiveTrafficConsole simulationRef={simulationRef} /></div>}
+          {activePage === "chennai" && <RealChennaiTraffic />}
           </React.Suspense>
           </motion.div>
           </AnimatePresence>

@@ -771,3 +771,142 @@ body {
   .splash-subtitle { font-size: 14px; }
   .splash-initialize { width: 100%; padding: 0 14px; font-size: 13px; }
 }
+
+.chennai-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 18px;
+  align-items: start;
+}
+.chennai-canvas-panel { min-width: 0; padding: 18px; }
+.chennai-panel-heading { margin-bottom: 14px; }
+.chennai-recording-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  color: #a7f3d0;
+  background: #064e3b55;
+  border: 1px solid #10b98155;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.chennai-recording-badge i { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 10px #34d399; }
+.chennai-canvas {
+  display: block;
+  width: 100%;
+  height: clamp(360px, 52vh, 560px);
+  border: 1px solid #243247;
+  border-radius: 10px;
+  background: #111827;
+}
+.chennai-timeline { margin-top: 14px; }
+.chennai-time-row { display: flex; justify-content: space-between; color: #94a3b8; font-size: 11px; }
+.chennai-time-row b { color: #cbd5e1; margin-right: 5px; }
+.chennai-timeline input {
+  width: 100%;
+  height: 5px;
+  margin: 12px 0 4px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+.chennai-controls { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.chennai-control {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid #29384b;
+  border-radius: 8px;
+  color: #dbe7f5;
+  background: #152033;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.chennai-control.primary { color: #082f49; background: #38bdf8; border-color: #38bdf8; }
+.chennai-control:disabled { opacity: .42; cursor: not-allowed; }
+.chennai-speed { display: flex; margin-left: auto; padding: 3px; border: 1px solid #29384b; border-radius: 8px; background: #101827; }
+.chennai-speed button { height: 30px; min-width: 42px; border: 0; border-radius: 6px; color: #94a3b8; background: transparent; font-size: 11px; font-weight: 800; cursor: pointer; }
+.chennai-speed button.active { color: #e0f2fe; background: #1e3a52; box-shadow: inset 0 0 0 1px #38bdf855; }
+.chennai-side { display: grid; gap: 18px; }
+.chennai-count-panel,.chennai-legend-panel { padding: 16px; }
+.chennai-total {
+  min-width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #e0f2fe;
+  background: #17283a;
+  border: 1px solid #38bdf855;
+  font-size: 14px;
+  font-weight: 900;
+}
+.chennai-count-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.chennai-count-card {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid #202c3d;
+  border-radius: 9px;
+  background: #101725;
+}
+.chennai-type-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 9px currentColor; }
+.chennai-count-card div { display: grid; gap: 3px; }
+.chennai-count-card small { color: #94a3b8; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+.chennai-count-card strong { color: #f1f5f9; font-size: 18px; line-height: 1; }
+.chennai-count-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #202c3d;
+  color: #94a3b8;
+  font-size: 10px;
+}
+.chennai-count-summary b { color: #e2e8f0; text-align: right; }
+.chennai-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; margin-top: 12px; }
+.chennai-legend div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.chennai-vehicle-icon { width: 38px; height: 20px; flex: 0 0 38px; overflow: visible; }
+.chennai-legend b { color: #cbd5e1; font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
+.chennai-disclaimer {
+  padding: 12px 14px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  color: #cbd5e1;
+  background: #0f172acc;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.5;
+}
+
+@media (max-width: 1100px) {
+  .chennai-layout { grid-template-columns: 1fr; }
+  .chennai-side { grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); }
+  .chennai-disclaimer { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .chennai-canvas-panel { padding: 12px; }
+  .chennai-canvas { height: 390px; }
+  .chennai-side { grid-template-columns: 1fr; }
+  .chennai-speed { width: 100%; margin: 4px 0 0; }
+  .chennai-speed button { flex: 1; }
+  .chennai-controls .chennai-control { flex: 1 1 calc(25% - 6px); }
+  .chennai-controls .chennai-control span { display: none; }
+}
+@media (max-width: 520px) {
+  .chennai-canvas { height: 330px; }
+  .chennai-time-row { font-size: 10px; }
+  .chennai-count-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .chennai-count-card { min-height: 58px; }
+}
